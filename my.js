@@ -1,11 +1,11 @@
 (function () {
     'use strict';
     var H = 'http://', HS = 'https://';
-    var VOICES = ['HDRezka', 'LostFilm', 'Кубик в кубе', 'Дубляж', 'Red Head Sound', 'TVShows', 'Jaskier', 'Пифагор', 'NewStudio', 'AlexFilm', 'Оригинал'];
+    var VOICES = ['Кубик в кубе', 'LostFilm', 'Гоблин', 'Сербин', 'Red Head Sound', 'RHS', 'TVShows', 'Дубляж', 'NewStudio', 'Оригинал'];
     var SOURCES = [
-        { id: 'bwa', name: 'BwaRC (Collaps, VeoVeo, Rezka)', url: HS + 'bwa.ad/rc', def: true },
-        { id: 'modss', name: 'MODSs (Lumex, CDN, торрент)', url: H + 'lampa.stream/modss', def: true },
-        { id: 'arkmv', name: 'Arkmv VOD (резервный онлайн)', url: H + 'arkmv.ru/vod', def: false }
+        { id: 'bwa_new', name: 'Новый BWA (основной онлайн)', url: HS + 'app.bwa.ad/online.js', def: true },
+        { id: 'omod', name: 'Онлайн Мод (nb557)', url: HS + 'nb557.github.io/plugins/online_mod.js', def: true },
+        { id: 'z01', name: 'Z01 Онлайн', url: H + 'z01.online/s.js', def: true }
     ];
 
     function opt(k, d) { return Lampa.Storage.get('my_' + k, d); }
@@ -37,13 +37,6 @@
         if (sc.length) Lampa.Utils.putScriptAsync(sc);
     }
 
-    function addReload() {
-        if (!opt('reload', true) || $('.my-reload-btn').length) return;
-        var b = $('<div class="head__action selector my-reload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>');
-        b.on('hover:enter', function () { Lampa.Noty.show('Перезагрузка...'); setTimeout(function () { location.reload(); }, 300); });
-        $('.head__actions').prepend(b);
-    }
-
     function addBtn(e) {
         var r = e.object.activity.render(), m = e.data.movie;
         if (opt('clean', true)) r.find('.view--trailer, .view--reaction, .view--subscribe').remove();
@@ -58,7 +51,7 @@
 
         btn.on('hover:enter', function () {
             if (mode === 'online') {
-                var onl = r.find('.view--online, .button--online').first();
+                var onl = r.find('.view--online, .view--online_mod, .button--online').first();
                 onl.length ? onl.trigger('hover:enter') : Lampa.Noty.show('Онлайн загружается...');
             } else {
                 window.myTor = true;
@@ -114,10 +107,17 @@
 
     function run() {
         init(); settings();
+        setInterval(function () {
+            if (opt('reload', true) && !$('.my-reload-btn').length && $('.head__actions').length) {
+                var b = $('<div class="head__action selector my-reload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>');
+                b.on('hover:enter', function () { Lampa.Noty.show('Перезагрузка...'); setTimeout(function () { location.reload(); }, 300); });
+                $('.head__actions').prepend(b);
+            }
+            if (opt('clean', true)) $('.menu__item[data-action="feed"], .menu__item[data-action="relise"], .menu__item[data-action="subscribes"]').remove();
+        }, 1500);
         new MutationObserver(function () {
             if (window.myTor && $('.torrent-item').length) { window.myTor = false; setTimeout(function () { openMenu($('.torrent-item')); }, 400); }
         }).observe(document.body, { childList: true, subtree: true });
-        Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') { addReload(); if (opt('clean', true)) $('.menu__item[data-action="feed"], .menu__item[data-action="relise"], .menu__item[data-action="subscribes"]').remove(); } });
         Lampa.Listener.follow('full', function (e) { if (e.type === 'complite') addBtn(e); });
     }
     window.appready ? run() : Lampa.Listener.follow('app', function (e) { if (e.type === 'ready') run(); });
